@@ -1,4 +1,15 @@
 services:
+  api:
+    build: .
+    container_name: express-api
+    ports:
+    - "3000:3000"
+    env_file:
+    - .env
+    depends_on:
+    - mongo
+    restart: unless-stopped
+
   mongo:
     image: mongo
     ports:

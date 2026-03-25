@@ -1,4 +1,4 @@
-import { HydratedDocument } from "mongoose";
+import mongoose, { HydratedDocument } from "mongoose";
 import { Membership } from "../models/membership.model";
 import { ApiError } from "../utils/ApiError";
 import { ApiResponse } from "../utils/ApiResponse";
@@ -99,15 +99,35 @@ const getMyMemberships = asyncHandler(async (req, res) => {
   if (!req.user?._id) {
     throw new ApiError(401, "unauthorized.");
   }
-  const userId = req.user._id;
 
-  const myMemeberships = await Membership.find({
-    createdBy: userId,
+  const userId = req.user._id.toString();
+  // console.log(req.user);
+
+  // const myMemberships = await Membership.aggregate([
+  //   { $match: { createdBy: new mongoose.Types.ObjectId(userId as string) } },
+  //   {$lookup:{
+  //     from:"users",   //to go in users
+  //     localField:"members", //members are my localfield
+  //     foreignField:"_id", //this memberid's foreign is key is _id because there she is pk
+  //     as:"membersData"
+  //   }}
+  // ]);
+
+  const myMemberships = await Membership.find({
+    createdBy: `${userId}`,
   }).populate("members", "name", "User");
+  // console.log(myMemberships);
+  // const myMemberships = await User.findById(userId)
+  //   .populate("membershipsCreated")
+  //   .select("membershipsCreated");
 
-  if (myMemeberships.length === 0) {
+  if (myMemberships.length === 0) {
     throw new ApiError(404, "Memberships not found.");
   }
+
+  // if (myMemberships?.membershipsCreated.length === 0) {
+  //   throw new ApiError(404, "Memberships not found.");
+  // }
 
   return res
     .status(200)
@@ -115,7 +135,7 @@ const getMyMemberships = asyncHandler(async (req, res) => {
       new ApiResponse(
         200,
         "Your memberships fetched successfully",
-        myMemeberships
+        myMemberships
       )
     );
 });
@@ -227,13 +247,55 @@ const joinMembership = asyncHandler(async (req, res) => {
 });
 
 const leaveMembership = asyncHandler(async (req, res) => {
-
   //HOW CAN SOMEONE LEAVE MEMBERSHIP
   //PERSON SHOULD BE AUTHORIZED
-  //PERSON SHOULD BE MEMBER  //TODO : USER CANNOT LEAVE DIRECTLY IT REQUEST DELETION/REMMOVAL
-  //IF USER IS CREATER 
-  return res.status(200).json(new ApiResponse(200, "Membership leaved.", null));
+  //PERSON SHOULD BE MEMBER  //TODO : USER CANNOT LEAVE DIRECTLY IT REQUEST DELETION/REMOVAL
+  //IF USER IS CREATER
+  //then he cannot
+
+  const _id = req.user._id;
+  // const userId = new mongoose.Types.ObjectId(_id.toString());
+  const userId = req.user._id;
+  const { id } = req.params;
+
+  // const isMember = await User.find({
+  //   joinedMemberships: { $in: [new mongoose.Schema.Types.ObjectId(id)] },
+  // });
+
+  const membershipData = await Membership.findById(id);
+
+  if (!membershipData) {
+    throw new ApiError(404, "Membership Not found.");
+  }
+
+  //if membership found then, check if membership exists for userid
+  console.log(membershipData.members);
+  console.log(userId);
+  const ifMember = membershipData.members.some(
+    (memberId) => memberId.toString() === userId.toString()
+  );
+
+  if (!ifMember) {
+    throw new ApiError(403, "Not a member.");
+  }
+
+  //now we can confirm that he is member so pull membership id from user and pull the userid from membership
+  //todo : add transcational here
+
+  await User.findByIdAndUpdate(userId, { $pull: { joinedMemberships: id } });
+
+  const membershipInfo = await Membership.findByIdAndUpdate(
+    id,
+    { $pull: { members: userId } },
+    { new: true }
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Membership leaved.", membershipInfo));
 });
+
+
 export {
   createMembership,
   getMembershipById,
@@ -241,4 +303,5 @@ export {
   getMyMemberships,
   deleteMembership,
   joinMembership,
+  leaveMembership,
 };

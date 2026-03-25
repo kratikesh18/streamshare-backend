@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 
 
 const dbConnect = async () => {
-  // console.log("printing url " , process.env.DB_URI)
+  console.log("printing url " , process.env.DB_URI)
   try {
     const connection = await mongoose.connect(process.env.DB_URI!);
     console.log("Connection Established:", connection.connection.host, connection.model);
