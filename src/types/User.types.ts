@@ -1,7 +1,7 @@
 import mongoose, { Document } from "mongoose";
 
 export interface IUser {
-  name: string;
+  username: string;
   password: string;
   email: string;
   membershipsCreated: mongoose.Schema.Types.ObjectId[];

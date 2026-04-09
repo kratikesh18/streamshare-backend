@@ -5,6 +5,7 @@ import { ApiResponse } from "../utils/ApiResponse";
 import { asyncHandler } from "../utils/asyncHandler";
 import { IMembership } from "../types/membership.types";
 import { User } from "../models/user.model";
+import { Types } from "mongoose";
 
 const createMembership = asyncHandler(async (req, res) => {
   const user = req.user;
@@ -43,7 +44,7 @@ const createMembership = asyncHandler(async (req, res) => {
         membershipsCreated: membership._id,
         joinedMemberships: membership._id,
       },
-    }
+    },
   );
   // console.log(userToUpdate)
   if (!(userToUpdate.modifiedCount === 1)) {
@@ -62,6 +63,10 @@ const getMembershipById = asyncHandler(async (req, res) => {
   const membershipData = await Membership.findById(id).populate("members", [
     "name",
   ]);
+  // .populate("createdBy", "name");
+
+  //group admin details
+  // const adminData = await User.findById(membershipData?.createdBy)
 
   if (!membershipData) {
     throw new ApiError(404, "Membership with this id not found.");
@@ -70,7 +75,7 @@ const getMembershipById = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, "Membership Feteched Successfull", membershipData)
+      new ApiResponse(200, "Membership Feteched Successfull", membershipData),
     );
 });
 
@@ -88,8 +93,8 @@ const getAllMemberships = asyncHandler(async (req, res) => {
       new ApiResponse(
         200,
         "All memberships fetched successfully.",
-        allMemberships
-      )
+        allMemberships,
+      ),
     );
 });
 
@@ -114,8 +119,14 @@ const getMyMemberships = asyncHandler(async (req, res) => {
   // ]);
 
   const myMemberships = await Membership.find({
-    createdBy: `${userId}`,
-  }).populate("members", "name", "User");
+    // createdBy: `${userId}`,
+    createdBy: new Types.ObjectId(userId),
+  })
+    .populate("members", "name")
+    .populate("createdBy", "name")
+    .lean();
+  // .populate("members", "name", "User", "createdBy");
+
   // console.log(myMemberships);
   // const myMemberships = await User.findById(userId)
   //   .populate("membershipsCreated")
@@ -135,8 +146,8 @@ const getMyMemberships = asyncHandler(async (req, res) => {
       new ApiResponse(
         200,
         "Your memberships fetched successfully",
-        myMemberships
-      )
+        myMemberships,
+      ),
     );
 });
 
@@ -177,14 +188,14 @@ const deleteMembership = asyncHandler(async (req, res) => {
         joinedMemberships: id,
       },
     },
-    { new: true }
+    { new: true },
   );
 
   // await User.updateMany({ joinedMemberships: id }, { $pull: { id } });
 
   const updatedMemberships = await Membership.find().populate(
     "members",
-    "name"
+    "name",
   );
   //after the user updated we are safe to return response
 
@@ -194,8 +205,8 @@ const deleteMembership = asyncHandler(async (req, res) => {
       new ApiResponse(
         200,
         "Deleted Membership Successfully",
-        updatedMemberships
-      )
+        updatedMemberships,
+      ),
     );
 });
 
@@ -204,6 +215,7 @@ const joinMembership = asyncHandler(async (req, res) => {
   //user should be authorized
   //user is not already joined
   //user cannot be author //if he is author then he is already member
+
   const userId = req.user._id;
   const { id: membershipId } = req.params;
 
@@ -217,12 +229,16 @@ const joinMembership = asyncHandler(async (req, res) => {
   }
 
   const ifUserJoined = membership.members.some(
-    (memberId) => memberId + "" == userId + ""
+    (memberId) => memberId.toString() == userId.toString(),
   );
 
   if (ifUserJoined) {
     throw new ApiError(409, "Already Joined.");
   }
+  //TODO:  add a logic of creating request not directly adding it to membership
+  
+
+
 
   //TODO: Add transactional here
   //we have to update both user and membership details
@@ -236,13 +252,17 @@ const joinMembership = asyncHandler(async (req, res) => {
     {
       $addToSet: { members: userId },
     },
-    { new: true }
+    { new: true },
   );
 
   return res
     .status(200)
     .json(
-      new ApiResponse(200, "Membership Joined Successfully.", updatedMembership)
+      new ApiResponse(
+        200,
+        "Membership Joined Successfully.",
+        updatedMembership,
+      ),
     );
 });
 
@@ -254,25 +274,22 @@ const leaveMembership = asyncHandler(async (req, res) => {
   //then he cannot
 
   const _id = req.user._id;
-  // const userId = new mongoose.Types.ObjectId(_id.toString());
-  const userId = req.user._id;
+  const userId = new mongoose.Types.ObjectId(_id.toString());
   const { id } = req.params;
 
-  // const isMember = await User.find({
-  //   joinedMemberships: { $in: [new mongoose.Schema.Types.ObjectId(id)] },
-  // });
-
   const membershipData = await Membership.findById(id);
-
   if (!membershipData) {
     throw new ApiError(404, "Membership Not found.");
   }
+  //Creator cannot leave the membership
+  if (membershipData.createdBy.toString() === userId.toString()) {
+    // console.log(userId === membershipData.createdBy)
+    console.log("user is equal to creator");
+    throw new ApiError(401, "You are Creator");
+  }
 
-  //if membership found then, check if membership exists for userid
-  console.log(membershipData.members);
-  console.log(userId);
   const ifMember = membershipData.members.some(
-    (memberId) => memberId.toString() === userId.toString()
+    (memberId) => memberId.toString() === userId.toString(),
   );
 
   if (!ifMember) {
@@ -287,14 +304,13 @@ const leaveMembership = asyncHandler(async (req, res) => {
   const membershipInfo = await Membership.findByIdAndUpdate(
     id,
     { $pull: { members: userId } },
-    { new: true }
+    { new: true },
   );
 
   return res
     .status(200)
     .json(new ApiResponse(200, "Membership leaved.", membershipInfo));
 });
-
 
 export {
   createMembership,

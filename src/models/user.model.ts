@@ -7,9 +7,10 @@ export type UserDocument = HydratedDocument<IUser>;
 
 const UserSchema = new mongoose.Schema<IUser>(
   {
-    name: {
+    username: {
       type: String,
       required: true,
+      unique:true,
       trim: true,
     },
     // isAdmin: {
@@ -74,7 +75,7 @@ UserSchema.methods.generatedAccessToken = function () {
   };
 
   const secret = process.env.ACCESS_TOKEN_SECRET!;
-  const expiresIn = process.env.ACCESS_TOKEN_EXPIRY || "15m";
+  const expiresIn = process.env.ACCESS_TOKEN_EXPIRY! || "1d";
 
   return jwt.sign(payload, secret, { expiresIn } as SignOptions);
 };

@@ -11,7 +11,6 @@ export interface AccesstokenPayload extends JwtPayload {
 }
 
 declare module "express" {
-
   interface Request {
     user: UserDocument;
   }

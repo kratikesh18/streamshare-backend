@@ -1,10 +1,8 @@
-import { createBrotliCompress } from "node:zlib";
-import { Membership } from "../models/membership.model";
-import { User, UserDocument } from "../models/user.model";
+import path from "node:path";
+import { User } from "../models/user.model";
 import { ApiError } from "../utils/ApiError";
 import { ApiResponse } from "../utils/ApiResponse";
 import { asyncHandler } from "../utils/asyncHandler";
-import mongoose, { mongo, Schema } from "mongoose";
 
 const generateAccessRefreshToken = async (userID: string) => {
   try {
@@ -74,7 +72,7 @@ const login = asyncHandler(async (req, res) => {
 
   // now we have to generate tokens
   const { accessToken, refreshToken } = await generateAccessRefreshToken(
-    existingUser._id.toString()
+    existingUser._id.toString(),
   );
 
   const cookieOptions = {
@@ -83,7 +81,7 @@ const login = asyncHandler(async (req, res) => {
   };
 
   const user = await User.findById(existingUser._id).select(
-    "-password -refreshToken"
+    "-password -refreshToken",
   );
 
   return res
@@ -95,7 +93,7 @@ const login = asyncHandler(async (req, res) => {
         user,
         accessToken,
         // refreshToken
-      })
+      }),
     );
 });
 
@@ -112,6 +110,7 @@ const logout = asyncHandler(async (req, res) => {
       refreshToken: 1,
     },
   });
+
   const options = {
     httpOnly: true,
     secure: true,
@@ -123,11 +122,28 @@ const logout = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, "Logout Successfull.", null));
 });
 
+const getUserById = asyncHandler(async (req, res) => {
+  const userId = req.params.id;
 
-export {
-  register,
-  login,
-  getProfile,
-  logout,
+  if (!userId) {
+    throw new ApiError(404, "user key not recieved.");
+  }
 
-};
+  const userData = await User.findById(userId)
+    .select("name email membershipsCreated ")
+    .populate({
+      path: "membershipsCreated",
+      populate: [{ path: "createdBy", select: "name" }, {path:"members" , select:"name "} ] ,
+    });
+
+
+  if (!userData) {
+    throw new ApiError(404, "User with the key Not found.");
+  }
+  // console.log(userData)
+  return res
+    .status(200)
+    .json(new ApiResponse(400, "User data fetched successfully", userData));
+});
+
+export { register, login, getProfile, logout, getUserById };

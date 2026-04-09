@@ -5,7 +5,13 @@ const membershipSchema = new mongoose.Schema<IMembership>(
   {
     platform: {
       type: String,
-      enum: ["Spotify", "Netflix", "JioHostar"],
+      enum: [
+        "Spotify",
+        "Netflix",
+        "JioHostar",
+        "YouTube Premium",
+        "Amazon Prime Music",
+      ],
       trim: true,
       required: true,
     },
@@ -34,8 +40,12 @@ const membershipSchema = new mongoose.Schema<IMembership>(
       required: true,
       trim: true,
     },
+    joinRequests: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "User",
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Membership =
