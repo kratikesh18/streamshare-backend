@@ -3,6 +3,8 @@ import { User } from "../models/user.model";
 import { ApiError } from "../utils/ApiError";
 import { ApiResponse } from "../utils/ApiResponse";
 import { asyncHandler } from "../utils/asyncHandler";
+import { Follow } from "../models/follows.model";
+import { Request } from "express";
 
 const generateAccessRefreshToken = async (userID: string) => {
   try {
@@ -30,7 +32,7 @@ const generateAccessRefreshToken = async (userID: string) => {
 };
 
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { username, email, password } = req.body;
 
   //checking if same email exists
   const userExists = await User.findOne({ email });
@@ -39,7 +41,7 @@ const register = asyncHandler(async (req, res) => {
   }
 
   //if not then add the entry
-  const createdUser = await User.create({ email, name, password });
+  const createdUser = await User.create({ email, username, password });
 
   const userToSend = await User.findById(createdUser._id).select("-password");
 
@@ -122,8 +124,10 @@ const logout = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, "Logout Successfull.", null));
 });
 
-const getUserById = asyncHandler(async (req, res) => {
+const getUserById = asyncHandler(async (req: Request, res) => {
   const userId = req.params.id;
+
+  const followingId = req.user._id;
 
   if (!userId) {
     throw new ApiError(404, "user key not recieved.");
@@ -133,17 +137,33 @@ const getUserById = asyncHandler(async (req, res) => {
     .select("name email membershipsCreated ")
     .populate({
       path: "membershipsCreated",
-      populate: [{ path: "createdBy", select: "name" }, {path:"members" , select:"name "} ] ,
+      populate: [
+        { path: "createdBy", select: "name" },
+        { path: "members", select: "name " },
+      ],
     });
-
 
   if (!userData) {
     throw new ApiError(404, "User with the key Not found.");
   }
-  // console.log(userData)
-  return res
-    .status(200)
-    .json(new ApiResponse(400, "User data fetched successfully", userData));
+
+  // console.log(userId);
+  // console.log(followingId);
+  //check if user is following the profile holder
+  const isFollowing = await Follow.exists({
+    profile: userId,
+    follower: followingId,
+  });
+
+  // console.log(isFollowing); // console.log(userData)
+  return res.status(200).json(
+    new ApiResponse(400, "User data fetched successfully", {
+      userData,
+      isFollowing: isFollowing ? true : false,
+    }),
+  );
 });
+
+
 
 export { register, login, getProfile, logout, getUserById };

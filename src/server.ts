@@ -4,6 +4,7 @@ import errorHandler from "./middlewares/errorHandler";
 import cookieParser from "cookie-parser";
 import { membershipRouter } from "./routes/memberships.route";
 import cors from "cors";
+import { followRouter } from "./routes/follow.routes";
 
 const app = express();
 
@@ -24,7 +25,7 @@ app.use(cookieParser());
 
 app.use("/api/v1/user", userRouter);
 app.use("/api/v1/membership", membershipRouter);
-
+app.use("/api/v1/follow", followRouter);
 
 //errorHandler
 app.use(errorHandler);

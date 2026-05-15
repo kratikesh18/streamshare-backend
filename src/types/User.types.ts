@@ -4,8 +4,8 @@ export interface IUser {
   username: string;
   password: string;
   email: string;
-  membershipsCreated: mongoose.Schema.Types.ObjectId[];
-  joinedMemberships: mongoose.Schema.Types.ObjectId[];
+  membershipsCreated: mongoose.Types.ObjectId[];
+  joinedMemberships: mongoose.Types.ObjectId[];
   refreshToken : string
 
   //methods
