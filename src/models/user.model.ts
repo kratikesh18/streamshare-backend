@@ -9,44 +9,41 @@ const UserSchema = new mongoose.Schema<IUser>(
   {
     username: {
       type: String,
-      required: true,
-      unique:true,
+      lowercase:true,
+      unique: true,
       trim: true,
+      required: true,
     },
-    // isAdmin: {
-    //   type: boolean,
-    //   required: true,
-    //   default: false,
-    // },
     email: {
       type: String,
       required: true,
       unique: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please use a valid email"],
       index: true,
+      lowercase: true,
     },
     password: {
       type: String,
       required: true,
       minlength: 6,
-    },
-    membershipsCreated: {
-      type: [mongoose.Schema.Types.ObjectId],
-      ref: "Membership",
-      default: [],
-      // unique:true
-    },
-    joinedMemberships: {
-      type: [mongoose.Schema.Types.ObjectId],
-      ref: "Membership",
-      default: [],
+      select: false,
     },
     refreshToken: {
       type: String,
-      default: "",
     },
+    // membershipsCreated: {
+    //   type: [mongoose.Schema.Types.ObjectId],
+    //   ref: "Membership",
+    //   default: [],
+    //   // unique:true
+    // },
+    // joinedMemberships: {
+    //   type: [mongoose.Schema.Types.ObjectId],
+    //   ref: "Membership",
+    //   default: [],
+    // },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 UserSchema.pre<IUser>("save", async function () {
@@ -75,7 +72,7 @@ UserSchema.methods.generatedAccessToken = function () {
   };
 
   const secret = process.env.ACCESS_TOKEN_SECRET!;
-  const expiresIn = process.env.ACCESS_TOKEN_EXPIRY! || "1d";
+  const expiresIn = process.env.ACCESS_TOKEN_EXPIRY! || "10s";
 
   return jwt.sign(payload, secret, { expiresIn } as SignOptions);
 };

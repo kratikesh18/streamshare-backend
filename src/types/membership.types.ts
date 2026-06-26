@@ -1,10 +1,10 @@
-import mongoose from "mongoose";
-export interface IMembership {
+import mongoose, { Document, Types } from "mongoose";
+export interface IMembership extends Document{
   platform: string;
   plan: string;
   createdBy: mongoose.Types.ObjectId;
-  members: mongoose.Types.ObjectId[];
-  joinRequests: mongoose.Types.ObjectId[];
+  members: Types.Array<Types.ObjectId>;
+  joinRequests: Types.Array<Types.ObjectId>;
   capacity: number;
   price: number;
   benefits: string;

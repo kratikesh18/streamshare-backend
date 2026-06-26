@@ -7,7 +7,7 @@ const errorHandler:ErrorRequestHandler = (
   next
 ) => {
 
-  console.log("Error" , err)
+  // console.log("Error" , err)
 
 
   res.status(err.statusCode || 500).json({

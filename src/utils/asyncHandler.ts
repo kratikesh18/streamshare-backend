@@ -7,7 +7,7 @@ function asyncHandler(
     try {
       await fn(req, res, next);
     } catch (error) {
-      // console.log(error);
+      console.log("/n", error);
       next(error);
     }
   };

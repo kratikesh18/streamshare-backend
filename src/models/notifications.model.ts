@@ -1,22 +1,36 @@
-import mongoose from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import { INotification } from "../types/notification.types";
 
 const NotificationSchema = new mongoose.Schema<INotification>(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
+    actor: {
+      type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
-    content: {
-      type: String,
+    receiver: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
       required: true,
-      maxlength: 55,
+    },
+    entity: {
+      type: Schema.Types.ObjectId,
+      ref: "Membership",
+      required: true,
+    },
+    entityType: {
+      type: String,
+      enum: ["Follow", "joinRequest", "Membership", "approvedRequest"],
     },
     isUnRead: {
       type: Boolean,
       default: true,
       required: true,
+    },
+    status: {
+      type: String,
+      enum: ["approved", "pending", "denied"],
+      required: false,
     },
   },
   { timestamps: true },

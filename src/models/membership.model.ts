@@ -43,6 +43,7 @@ const membershipSchema = new mongoose.Schema<IMembership>(
     joinRequests: {
       type: [mongoose.Schema.Types.ObjectId],
       ref: "User",
+      select:false
     },
   },
   { timestamps: true },

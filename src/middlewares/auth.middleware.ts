@@ -4,7 +4,6 @@ import { ApiError } from "../utils/ApiError";
 import { asyncHandler } from "../utils/asyncHandler";
 import jwt, { JwtPayload } from "jsonwebtoken";
 
-
 export interface AccesstokenPayload extends JwtPayload {
   _id: string;
   email: string;
@@ -20,7 +19,8 @@ export const verifyJWT = asyncHandler(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       //extracting token
-      const token = await req.cookies?.accessToken ||
+      const token =
+        (await req.cookies?.accessToken) ||
         req.header("Authorization")?.replace("Bearer ", "");
 
       // console.log("printing cookies ", req.cookies)
@@ -32,7 +32,7 @@ export const verifyJWT = asyncHandler(
       //verify the jwt
       const decodedJwt: AccesstokenPayload = jwt.verify(
         token,
-        process.env.ACCESS_TOKEN_SECRET!
+        process.env.ACCESS_TOKEN_SECRET!,
       ) as AccesstokenPayload;
 
       if (!decodedJwt) {
@@ -41,7 +41,9 @@ export const verifyJWT = asyncHandler(
 
       //in accesstoken we are having _id and email
       //finding user accordingly
-      const user: UserDocument | null = await User.findById(decodedJwt._id).select('-password -refreshToken');
+      const user: UserDocument | null = await User.findById(
+        decodedJwt._id,
+      ).select("+_id");
 
       if (!user) {
         throw new ApiError(404, "Invalid JWT credentials.");
@@ -55,5 +57,5 @@ export const verifyJWT = asyncHandler(
       if (error instanceof Error)
         throw new ApiError(401, error?.message || "Invalid access token.");
     }
-  }
+  },
 );

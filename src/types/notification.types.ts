@@ -1,7 +1,10 @@
-import mongoose from "mongoose";
+import  { Document, Types } from "mongoose";
 
-export interface INotification {
-  userId: mongoose.Schema.Types.ObjectId;
-  content: string;
+export interface INotification  extends Document{
+  actor: Types.ObjectId;
+  receiver: Types.ObjectId;
+  entity: Types.ObjectId;
+  entityType: string;
   isUnRead: boolean;
+  status: string;
 }
